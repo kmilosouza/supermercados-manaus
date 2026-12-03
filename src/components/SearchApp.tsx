@@ -292,7 +292,7 @@ function Hero({
           </span>
           <span className="hidden font-display text-sm font-semibold transition group-hover:translate-x-1 sm:block">Ver cesta →</span>
         </button>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {STORE_ORDER.map((id) => (
             <div
               key={id}

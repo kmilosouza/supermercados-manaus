@@ -88,8 +88,8 @@ export function BasketPanel({ open, onClose, basket }: { open: boolean; onClose:
           {loading && (
             <>
               <p className="mb-4 text-sm text-stone-500">Comparando os preços em todos os supermercados…</p>
-              <div className="mb-4 grid gap-3 sm:grid-cols-3" aria-hidden="true">
-                {Array.from({ length: 3 }, (_, i) => (
+              <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+                {Array.from({ length: 5 }, (_, i) => (
                   <div key={i} className="h-28 animate-pulse rounded-2xl bg-white ring-1 ring-stone-200 dark:bg-forest-950 dark:ring-forest-900" />
                 ))}
               </div>
@@ -193,7 +193,7 @@ function Savings({ data }: { data: BasketResult }) {
 /** One card per store: total, items found and how much more it costs than combining the same items. */
 function StoreCards({ data }: { data: BasketResult }) {
   return (
-    <section className="mt-4 grid gap-3 sm:grid-cols-3">
+    <section className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {data.stores.map((s) => (
         <StoreCard key={s.store} s={s} isBest={s.store === data.bestSingleStore} totalItems={data.lines.length} missing={missingItems(data, s)} />
       ))}
@@ -258,7 +258,7 @@ function CompareTable({ data }: { data: BasketResult }) {
   const stores = data.stores.filter((s) => s.found > 0);
   return (
     <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-stone-200 dark:bg-forest-950 dark:ring-forest-900">
-      <table className="w-full min-w-[480px] text-sm">
+      <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr className="border-b border-stone-200 text-left text-xs uppercase tracking-wide text-stone-500 dark:border-forest-900">
             <th scope="col" className="px-4 py-3 font-semibold">Item</th>

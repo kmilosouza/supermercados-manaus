@@ -73,6 +73,33 @@ describe("VTEX (Atacadão Manaus, search: arroz)", () => {
   });
 });
 
+describe("VTEX (Pátio Gourmet and Bemol, search: feijão carioca)", () => {
+  it("parses Pátio Gourmet, skipping unavailable products", () => {
+    const json = fixture("patio.json");
+    const p = parseVtex(json, "patio", "https://www.patiogourmet.com.br");
+    expect(json.products).toHaveLength(7);
+    expect(p).toHaveLength(3);
+    expect(p.find((x) => x.id === "1408038")).toMatchObject({
+      store: "patio",
+      name: "Feijão Carioca Granbon Tipo 1 1kg",
+      price: 9.49,
+      url: "https://www.patiogourmet.com.br/feijao-em-279398/p",
+    });
+  });
+
+  it("parses Bemol's Manaus prices", () => {
+    const p = parseVtex(fixture("bemol.json"), "bemol", "https://www.bemol.com.br");
+    expect(p).toHaveLength(4);
+    expect(p.find((x) => x.id === "12882")).toMatchObject({
+      store: "bemol",
+      name: "Feijão Carioca Dona Dê 1kg",
+      brand: "DONA DÊ",
+      price: 8.49,
+      url: "https://www.bemol.com.br/feijao-carioca-dona-de-1kg/p",
+    });
+  });
+});
+
 describe("VTEX products sold by weight", () => {
   it("computes price per kg from the unit multiplier", () => {
     const [p] = parseVtex(

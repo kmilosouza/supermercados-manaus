@@ -14,7 +14,7 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: "Cesta · Comparador de preços de supermercados em Manaus",
-  description: "Compare preços de produtos no Nova Era, Atacadão e Super Veneza em Manaus (AM)",
+  description: "Compare preços de produtos no Nova Era, Atacadão, Pátio Gourmet, Bemol e Super Veneza em Manaus (AM)",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

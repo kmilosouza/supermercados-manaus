@@ -1,4 +1,4 @@
-export type StoreId = "novaera" | "atacadao" | "veneza";
+export type StoreId = "novaera" | "atacadao" | "patio" | "bemol" | "veneza";
 
 export interface UnitPrice {
   value: number;

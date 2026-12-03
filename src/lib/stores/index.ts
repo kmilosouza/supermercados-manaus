@@ -27,6 +27,17 @@ export const STORES: StoreAdapter[] = [
     search: createVtexSearch({ store: "atacadao", baseUrl: "https://www.atacadao.com.br", postalCode: MANAUS_CEP }),
   },
   {
+    id: "patio",
+    name: "Pátio Gourmet",
+    search: createVtexSearch({ store: "patio", baseUrl: "https://www.patiogourmet.com.br" }),
+  },
+  {
+    id: "bemol",
+    name: "Bemol",
+    // Department store with groceries; prices of its Manaus stores, resolved from the CEP.
+    search: createVtexSearch({ store: "bemol", baseUrl: "https://www.bemol.com.br", postalCode: MANAUS_CEP }),
+  },
+  {
     id: "veneza",
     name: "Super Veneza",
     search: createWooCommerceSearch("veneza", "https://superveneza.com"),

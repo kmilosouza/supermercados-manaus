@@ -9,9 +9,12 @@ This project started as a copy of [supermarket-prices](https://github.com/kmilos
 |---|---|---|
 | **Nova Era** | VTEX intelligent search API (JSON) | Manaus chain, full online catalogue |
 | **Atacadão** | VTEX intelligent search API, regionalized by CEP | National chain; prices and stock of the Manaus stores (Manaus Moderna, Manaus Japim), resolved from CEP 69005-000 |
+| **Pátio Gourmet** | VTEX intelligent search API (JSON) | Manaus chain, full online catalogue (premium prices) |
+| **Bemol** | VTEX intelligent search API, regionalized by CEP | Department store with groceries; prices of its Manaus stores |
 | **Super Veneza** | WooCommerce Store API (JSON) | Small online catalogue |
 | Carrefour | — | Not included: its API answers 503 to automated requests |
 | DB Supermercados | — | Not included: orders by WhatsApp only, no online catalogue |
+| Yroyak | — | Not included: physical stores only; no online shop found (Dec 2026) |
 
 ## Run
 
@@ -47,7 +50,7 @@ The basket is cached for 30 minutes.
 ## How it works
 
 ```
-src/lib/stores/vtex.ts          VTEX adapter (Nova Era, Atacadão); optional region by CEP
+src/lib/stores/vtex.ts          VTEX adapter (Nova Era, Atacadão, Pátio Gourmet, Bemol); optional region by CEP
 src/lib/stores/woocommerce.ts   WooCommerce Store API adapter (Super Veneza)
 src/lib/stores/index.ts         store registry (add new supermarkets here)
 src/lib/search.ts               parallel search, 10 s timeout per store, per-store in-memory cache (10 min)
