@@ -6,7 +6,9 @@ import { isFullMatch } from "@/lib/relevance";
 import { DEFAULT_DIR, sortProducts, type SortDir, type SortKey } from "@/lib/sort";
 import type { Product, SearchResponse, StoreId, StoreResult } from "@/lib/types";
 import { BasketPanel, useBasket } from "./BasketPanel";
-import { AlertIcon, ArrowDownIcon, ArrowUpIcon, BasketIcon, ListIcon, ScaleIcon, SearchIcon, TagIcon } from "./icons";
+import { ListPanel } from "./ListPanel";
+import { entryKey, useShoppingList } from "./shopping-list";
+import { AlertIcon, ArrowDownIcon, ArrowUpIcon, BasketIcon, CheckIcon, ListIcon, ScaleIcon, SearchIcon, TagIcon } from "./icons";
 import { ProductRow, ProductRowSkeleton, type Highlight } from "./ProductRow";
 import { SearchForm } from "./SearchForm";
 import { APP_NAME, CITY, money, STORE_ORDER, STORE_STYLE } from "./stores";
@@ -31,6 +33,8 @@ export default function SearchApp() {
   const [hidden, setHidden] = useState<Set<StoreId>>(new Set());
   const [basketOpen, setBasketOpen] = useState(false);
   const basket = useBasket();
+  const [listOpen, setListOpen] = useState(false);
+  const list = useShoppingList();
 
   function openBasket() {
     basket.load();
@@ -96,6 +100,8 @@ export default function SearchApp() {
   }
 
   const showHero = !data && !loading;
+  /** The query of the results on screen (what "+" adds to the list). */
+  const searched = data?.query ?? "";
   const storeResults = data
     ? STORE_ORDER.map((id) => data.results.find((r) => r.store === id)).filter((r) => r !== undefined)
     : [];
@@ -124,14 +130,26 @@ export default function SearchApp() {
               showHero ? "ml-auto" : ""
             }`}
           >
-            <ListIcon className="h-4 w-4" />
+            <BasketIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Cesta Básica</span>
             <span className="sm:hidden">Cesta</span>
+          </button>
+          <button
+            onClick={() => setListOpen(true)}
+            aria-label={`Minha lista (${list.items.length} produtos)`}
+            className="relative flex shrink-0 items-center gap-2 rounded-lg bg-sun-400 px-3 py-1.5 text-sm font-semibold text-forest-950 transition hover:bg-sun-300"
+          >
+            <ListIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Minha lista</span>
+            {list.items.length > 0 && (
+              <span className="rounded-full bg-forest-900 px-1.5 text-xs font-bold text-sun-400 tabular-nums">{list.items.length}</span>
+            )}
           </button>
         </div>
       </header>
 
       <BasketPanel open={basketOpen} onClose={() => setBasketOpen(false)} basket={basket} />
+      <ListPanel open={listOpen} onClose={() => setListOpen(false)} list={list} />
 
       <main className="flex-1">
         {showHero ? (
@@ -142,6 +160,7 @@ export default function SearchApp() {
             loading={loading}
             error={error}
             onOpenBasket={openBasket}
+            onOpenList={() => setListOpen(true)}
           />
         ) : (
           <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr]">
@@ -194,7 +213,13 @@ export default function SearchApp() {
                 ) : (
                   <ul className="space-y-3">
                     {products.map((p) => (
-                      <ProductRow key={`${p.store}-${p.id}`} p={p} highlights={highlightsFor(p)} />
+                      <ProductRow
+                        key={`${p.store}-${p.id}`}
+                        p={p}
+                        highlights={highlightsFor(p)}
+                        inList={list.has(entryKey(searched, p))}
+                        onAdd={list.full && !list.has(entryKey(searched, p)) ? undefined : () => list.add(searched, p)}
+                      />
                     ))}
                   </ul>
                 )}
@@ -229,6 +254,7 @@ function Hero({
   loading,
   error,
   onOpenBasket,
+  onOpenList,
 }: {
   query: string;
   setQuery: (q: string) => void;
@@ -236,6 +262,7 @@ function Hero({
   loading: boolean;
   error: string | null;
   onOpenBasket: () => void;
+  onOpenList: () => void;
 }) {
   return (
     <>
@@ -277,12 +304,13 @@ function Hero({
       </section>
 
       <section className="mx-auto -mt-10 w-full max-w-6xl px-4 pb-16 sm:px-6">
+        <div className="mb-4 grid gap-4 md:grid-cols-2">
         <button
           onClick={onOpenBasket}
-          className="group mb-4 flex w-full items-center gap-4 rounded-2xl bg-sun-400 p-5 text-left text-forest-950 shadow-lg shadow-forest-950/10 transition hover:bg-sun-300"
+          className="group flex w-full items-center gap-4 rounded-2xl bg-sun-400 p-5 text-left text-forest-950 shadow-lg shadow-forest-950/10 transition hover:bg-sun-300"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest-900 text-sun-400">
-            <ListIcon className="h-6 w-6" />
+            <BasketIcon className="h-6 w-6" />
           </span>
           <span className="flex-1">
             <span className="block font-display text-xl font-bold">Cesta Básica</span>
@@ -292,6 +320,22 @@ function Hero({
           </span>
           <span className="hidden font-display text-sm font-semibold transition group-hover:translate-x-1 sm:block">Ver cesta →</span>
         </button>
+        <button
+          onClick={onOpenList}
+          className="group flex w-full items-center gap-4 rounded-2xl bg-white p-5 text-left text-forest-950 shadow-lg shadow-forest-950/10 ring-1 ring-stone-200 transition hover:ring-forest-400 dark:bg-forest-950 dark:text-white dark:ring-forest-900"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest-700 text-white">
+            <CheckIcon className="h-6 w-6" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-display text-xl font-bold">Minha lista</span>
+            <span className="block text-sm text-stone-500 dark:text-forest-200/80">
+              Escolha seus produtos e descubra quanto a lista custa em cada supermercado, e combinando.
+            </span>
+          </span>
+          <span className="hidden font-display text-sm font-semibold transition group-hover:translate-x-1 sm:block">Montar lista →</span>
+        </button>
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {STORE_ORDER.map((id) => (
             <div

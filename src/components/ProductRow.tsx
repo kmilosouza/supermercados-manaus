@@ -2,6 +2,7 @@ import { discountPercent } from "@/lib/deals";
 import { isFullMatch } from "@/lib/relevance";
 import type { Product } from "@/lib/types";
 import { CalendarIcon, ExternalIcon } from "./icons";
+import { AddButton } from "./ListPanel";
 import { money, STORE_STYLE } from "./stores";
 
 export type Highlight = "cheapest" | "bestUnit";
@@ -12,20 +13,32 @@ const HIGHLIGHT_LABEL: Record<Highlight, string> = {
 };
 
 /** One product as a horizontal row: image · name & details · price. */
-export function ProductRow({ p, highlights = [] }: { p: Product; highlights?: Highlight[] }) {
+export function ProductRow({
+  p,
+  highlights = [],
+  inList = false,
+  onAdd,
+}: {
+  p: Product;
+  highlights?: Highlight[];
+  /** Whether this product is already in "Minha lista". */
+  inList?: boolean;
+  /** Adds it to the list; omitted when the list is full. */
+  onAdd?: () => void;
+}) {
   const store = STORE_STYLE[p.store];
   const partial = !isFullMatch(p.relevance);
   const discount = discountPercent(p);
   const highlighted = highlights.length > 0;
 
   return (
-    <li className={partial ? "opacity-60 transition hover:opacity-100" : undefined}>
+    <li className={`relative ${partial ? "opacity-60 transition hover:opacity-100" : ""}`}>
       <a
         href={p.url}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`${p.name}, ${money.format(p.price)} no ${store.label}. Abrir na loja.`}
-        className={`group relative flex items-stretch gap-4 overflow-hidden rounded-xl border bg-white p-3 pl-4 transition hover:border-forest-300 hover:shadow-md sm:gap-5 sm:p-4 sm:pl-5 dark:bg-forest-950 dark:hover:border-forest-600 ${
+        className={`group relative flex items-stretch gap-4 overflow-hidden rounded-xl border bg-white p-3 pl-4 pr-14 transition hover:border-forest-300 hover:shadow-md sm:gap-5 sm:p-4 sm:pl-5 dark:bg-forest-950 dark:hover:border-forest-600 ${
           highlighted ? "border-sun-400 shadow-sm shadow-sun-400/20" : "border-stone-200 dark:border-forest-900"
         }`}
       >
@@ -82,6 +95,10 @@ export function ProductRow({ p, highlights = [] }: { p: Product; highlights?: Hi
           </span>
         </div>
       </a>
+      {/* Outside the link: a button can't be nested in <a>. */}
+      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+        <AddButton inList={inList} disabled={!onAdd} onClick={() => onAdd?.()} compact />
+      </div>
     </li>
   );
 }

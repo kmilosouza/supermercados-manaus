@@ -27,6 +27,8 @@ npm test         # parser tests against saved store responses
 API:
 - `GET /api/search?q=arroz` returns `{ query, results: [{ store, storeName, products, error? }] }`.
 - `GET /api/basket` returns the **Cesta Básica** comparison: `{ lines, total, found, stores, bestSingleStore?, savingVsBestSingle?, unavailableStores, generatedAt }`.
+- `POST /api/list` with `{ items: [{ query, size?: { amount, unit: "kg" | "L" }, qty }] }` (up to 30) prices
+  the user's list and returns the same comparison.
 
 ## Cesta Básica
 
@@ -47,6 +49,19 @@ cheapest):
 - A comparison table shows each item's price per store, with the cheapest highlighted.
 The basket is cached for 30 minutes.
 
+## Minha lista
+
+The user builds their own list and compares it like the Cesta Básica:
+
+- Products are added by searching inside the "Minha lista" panel, or with the **+** button on any search
+  result. The list (with quantities) is kept in the browser's `localStorage`.
+- Each entry is **the searched words + the pack size of the picked product** ("Leite ninho · 380 g"). Every
+  store is searched for those words (in the product name or brand) and its cheapest product in that size is
+  used, so stores are compared on the same product. Products without a size (sold by kg or unit) match
+  any size. More specific words give closer matches (e.g. "leite ninho integral" instead of "leite ninho").
+- Totals multiply each price by its quantity; the comparison, the fair "same items" savings and the best
+  single store work exactly as in the Cesta Básica.
+
 ## How it works
 
 ```
@@ -56,9 +71,11 @@ src/lib/stores/index.ts         store registry (add new supermarkets here)
 src/lib/search.ts               parallel search, 10 s timeout per store, per-store in-memory cache (10 min)
 src/lib/relevance.ts            filters out results that do not contain every searched word
 src/lib/sort.ts, deals.ts       sorting, best deals and discounts
-src/lib/basket.ts               Cesta Básica items and matching rules; basket-search.ts builds it
-src/app/api/search/route.ts     API route
-src/components/                 search UI
+src/lib/basket.ts               Cesta Básica items, matching rules and the store comparison
+src/lib/basket-search.ts        searches the items in every store (priceItems) and caches the Cesta Básica
+src/lib/list.ts                 "Minha lista" request validation, labels and keys
+src/app/api/                    search, basket and list API routes
+src/components/                 search UI; Comparison.tsx is shared by the Cesta and list panels
 test/fixtures/                  real store responses used by the tests
 ```
 
