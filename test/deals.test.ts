@@ -3,7 +3,7 @@ import { discountPercent, findDeals } from "../src/lib/deals";
 import type { Product } from "../src/lib/types";
 
 const p = (id: string, over: Partial<Product>): Product => ({
-  store: "continente",
+  store: "novaera",
   id,
   name: id,
   price: 1,

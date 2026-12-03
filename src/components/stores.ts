@@ -1,15 +1,15 @@
 import type { StoreId } from "@/lib/types";
 
-export const APP_NAME = "Cabaz";
+export const APP_NAME = "Cesta";
+export const CITY = "Manaus";
 
-/** Store display names and brand-ish colours (dot = filter chip, badge = card label). */
+/** Store display names and colours (dot = filter chip, badge = card label). */
 export const STORE_STYLE: Record<StoreId, { label: string; dot: string; badge: string }> = {
-  continente: { label: "Continente", dot: "bg-red-600", badge: "bg-red-600 text-white" },
-  pingodoce: { label: "Pingo Doce", dot: "bg-green-700", badge: "bg-green-700 text-white" },
-  auchan: { label: "Auchan", dot: "bg-rose-500", badge: "bg-rose-500 text-white" },
-  lidl: { label: "Lidl", dot: "bg-blue-700 ring-2 ring-yellow-300", badge: "bg-blue-700 text-yellow-300" },
+  novaera: { label: "Nova Era", dot: "bg-orange-500", badge: "bg-orange-500 text-white" },
+  atacadao: { label: "Atacadão", dot: "bg-sky-700 ring-2 ring-red-500", badge: "bg-sky-700 text-white" },
+  veneza: { label: "Super Veneza", dot: "bg-violet-600", badge: "bg-violet-600 text-white" },
 };
 
-export const STORE_ORDER: StoreId[] = ["continente", "pingodoce", "auchan", "lidl"];
+export const STORE_ORDER: StoreId[] = ["novaera", "atacadao", "veneza"];
 
-export const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+export const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });

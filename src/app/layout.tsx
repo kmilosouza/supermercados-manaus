@@ -13,14 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cabaz · Comparador de preços de supermercados",
-  description: "Compare preços de produtos no Continente, Pingo Doce, Auchan e Lidl",
+  title: "Cesta · Comparador de preços de supermercados em Manaus",
+  description: "Compare preços de produtos no Nova Era, Atacadão e Super Veneza em Manaus (AM)",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="pt-PT"
+      lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

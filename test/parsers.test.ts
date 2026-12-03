@@ -1,126 +1,133 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseAuchan } from "../src/lib/stores/auchan";
-import { parseContinente } from "../src/lib/stores/continente";
-import { parsePingoDoce } from "../src/lib/stores/pingodoce";
-import { parseLidl, parseLidlBasePrice } from "../src/lib/stores/lidl";
 import { deriveUnitPrice, parsePrice, parseSize, parseUnitPrice } from "../src/lib/parse";
+import { parseVtex } from "../src/lib/stores/vtex";
+import { decodeEntities, parseWooCommerce } from "../src/lib/stores/woocommerce";
 
-const fixture = (name: string) => readFileSync(join(__dirname, "fixtures", name), "utf8");
+const fixture = (name: string) => JSON.parse(readFileSync(join(__dirname, "fixtures", name), "utf8"));
 
 describe("parse helpers", () => {
   it("parses prices", () => {
-    expect(parsePrice("5,10€")).toBe(5.1);
-    expect(parsePrice(" 0,85 € ")).toBe(0.85);
+    expect(parsePrice("R$ 7,49")).toBe(7.49);
     expect(parsePrice("1.29")).toBe(1.29);
     expect(parsePrice("")).toBeUndefined();
   });
   it("parses unit prices", () => {
     expect(parseUnitPrice("0,85€/lt")).toEqual({ value: 0.85, unit: "L" });
-    expect(parseUnitPrice("0.85 €/Lt")).toEqual({ value: 0.85, unit: "L" });
-    expect(parseUnitPrice("1 L | 0,85 €/L")).toEqual({ value: 0.85, unit: "L" });
     expect(parseUnitPrice("12,99 €/Kg")).toEqual({ value: 12.99, unit: "kg" });
   });
-});
-
-describe("size and derived unit price", () => {
-  it("parses sizes", () => {
-    expect(parseSize("emb. 1 kg")).toEqual({ amount: 1, unit: "kg" });
-    expect(parseSize("emb. 75 cl")).toEqual({ amount: 0.75, unit: "L" });
-    expect(parseSize("emb. 6 x 1 lt")).toEqual({ amount: 6, unit: "L" });
-    expect(parseSize("Arroz Agulha 500g")).toEqual({ amount: 0.5, unit: "kg" });
-    expect(parseSize("Azeite Virgem Extra Auchan 750 Ml")).toEqual({ amount: 0.75, unit: "L" });
-    expect(parseSize("Bolachas Maria")).toBeUndefined();
-    expect(parseSize("Pack 6 Iogurtes")).toBeUndefined();
+  it("parses sizes from Brazilian product names", () => {
+    expect(parseSize("Arroz Tio João Agulhinha - Tipo 1 5kg")).toEqual({ amount: 5, unit: "kg" });
+    expect(parseSize("Leite em Pó Ninho Integral Sachet 750g")).toEqual({ amount: 0.75, unit: "kg" });
+    expect(parseSize("Leite UHT Semidesnatado NINHO LEVINHO 1l")).toEqual({ amount: 1, unit: "L" });
+    expect(parseSize("Fórmula Infantil Ninho Lata 1,2kg")).toEqual({ amount: 1.2, unit: "kg" });
+    expect(parseSize("Refrigerante 6 x 350ml")).toEqual({ amount: 2.1, unit: "L" });
+    expect(parseSize("Arroz Catarinão parboilizado")).toBeUndefined();
   });
-  it("derives unit price from quantity, then name", () => {
-    expect(deriveUnitPrice(1.25, "emb. 1 kg")).toEqual({ value: 1.25, unit: "kg" });
-    expect(deriveUnitPrice(4.29, undefined, "Azeite 750 Ml")).toEqual({ value: 5.72, unit: "L" });
-    expect(deriveUnitPrice(1, undefined, "Sem tamanho")).toBeUndefined();
+  it("derives unit price from the name", () => {
+    expect(deriveUnitPrice(47.9, undefined, "Leite em Pó Ninho Integral Sachet 750g")).toEqual({ value: 63.87, unit: "kg" });
   });
 });
 
-describe("store parsers (search: leite)", () => {
-  it("Continente", () => {
-    const p = parseContinente(fixture("cont.html"));
-    expect(p).toHaveLength(12);
+describe("VTEX (Nova Era, search: leite ninho)", () => {
+  const json = fixture("novaera.json");
+  const p = parseVtex(json, "novaera", "https://www.supernovaera.com.br");
+
+  it("parses available products", () => {
     expect(p[0]).toMatchObject({
-      store: "continente",
-      id: "8504295",
-      name: "Leite UHT Meio Gordo Continente",
-      brand: "Continente",
-      price: 5.1,
-      unitPrice: { value: 0.85, unit: "L" },
-      quantity: "emb. 6 x 1 lt",
-      url: "https://www.continente.pt/produto/leite-uht-meio-gordo-continente-8504295.html",
+      store: "novaera",
+      id: "1409640",
+      name: "Leite UHT Semidesnatado Tipo A2 Ninho Levinho Forti+ 1L com Tampa",
+      brand: "Ninho",
+      price: 10.99,
+      url: "https://www.supernovaera.com.br/leite-em-248721/p",
     });
-    expect(p[0].imageUrl).toMatch(/^https:\/\/www\.continente\.pt\/dw\/image/);
+    expect(p[0].imageUrl).toMatch(/^https:\/\/mercantilnovaera\.vtexassets\.com\//);
   });
 
-  it("Auchan", () => {
-    const p = parseAuchan(fixture("auchan.html"));
-    expect(p).toHaveLength(12);
-    expect(p[0]).toMatchObject({
-      store: "auchan",
-      id: "3010403",
-      price: 0.85,
-      unitPrice: { value: 0.85, unit: "L" },
-      url: "https://www.auchan.pt/pt/alimentacao/produtos-lacteos/leites/leite-uht/leite-uht-auchan-meio-gordo-1l/3010403.html",
-    });
-    expect(p[0].name).toBe("Leite Uht Auchan Meio Gordo 1l");
-    expect(p[0].imageUrl).toMatch(/^https:\/\/www\.auchan\.pt\/dw\/image/);
-  });
-
-  it("Pingo Doce", () => {
-    const p = parsePingoDoce(fixture("pd.html"));
-    expect(p).toHaveLength(12);
-    expect(p[0]).toMatchObject({
-      store: "pingodoce",
-      id: "48150",
-      name: "Leite UHT Meio Gordo",
-      brand: "Pingo Doce",
-      price: 0.85,
-      unitPrice: { value: 0.85, unit: "L" },
-      quantity: "1 L",
-    });
-    const promo = p.find((x) => x.listPrice);
-    expect(promo).toMatchObject({ price: 0.9, listPrice: 1 });
-  });
-});
-
-describe("Lidl (search: leite)", () => {
-  const json = JSON.parse(fixture("lidl.json"));
-  // Fixture captured 2026-12-03; pin "now" so date-window filtering is deterministic.
-  const now = Date.UTC(2026, 11, 3);
-
-  it("parses leaflet products with availability", () => {
-    const p = parseLidl(json, now);
-    expect(p.length).toBeGreaterThan(0);
-    expect(p[0]).toMatchObject({
-      store: "lidl",
-      id: "11519236",
-      name: "GRESSO Leite Meio-gordo",
-      brand: "GRESSO",
-      price: 6.64,
-      listPrice: 7.28,
-      unitPrice: { value: 0.83, unit: "L" },
-      quantity: "Pack 8x1 L",
-      url: "https://www.lidl.pt/p/gresso-leite-meio-gordo/p11519236",
-      availability: "Disponível na loja 30.11. - 06.12.",
-    });
+  it("drops products that are out of stock or have no price", () => {
+    expect(json.products).toHaveLength(24);
+    expect(p).toHaveLength(7);
     expect(p.every((x) => x.price > 0)).toBe(true);
   });
 
-  it("drops offers that already ended, keeps permanent in-store products", () => {
-    const later = parseLidl(json, Date.UTC(2030, 0, 1));
-    expect(later.length).toBeLessThan(parseLidl(json, now).length);
-    expect(later.every((x) => x.availability === "Em loja")).toBe(true);
+  it("keeps the list price when on promotion", () => {
+    expect(p.find((x) => x.id === "1394259")).toMatchObject({ price: 22.9, listPrice: 22.99 });
+  });
+});
+
+describe("VTEX (Atacadão Manaus, search: arroz)", () => {
+  const p = parseVtex(fixture("atacadao.json"), "atacadao", "https://www.atacadao.com.br");
+
+  it("parses regional prices", () => {
+    expect(p).toHaveLength(24);
+    expect(p[0]).toMatchObject({
+      store: "atacadao",
+      id: "15018",
+      name: "Arroz Tio João Agulhinha - Tipo 1 1kg",
+      brand: "Tio João",
+      price: 7.49,
+      url: "https://www.atacadao.com.br/arroz-tio-joao-agulhinha-tipo-1-12158/p",
+    });
+  });
+});
+
+describe("VTEX products sold by weight", () => {
+  it("computes price per kg from the unit multiplier", () => {
+    const [p] = parseVtex(
+      {
+        products: [
+          {
+            productId: "1",
+            productName: "Banana Prata",
+            link: "/banana/p",
+            items: [{ measurementUnit: "kg", unitMultiplier: 0.5, sellers: [{ commertialOffer: { Price: 3, AvailableQuantity: 5 } }] }],
+          },
+        ],
+      },
+      "novaera",
+      "https://example.test",
+    );
+    expect(p).toMatchObject({ price: 3, unitPrice: { value: 6, unit: "kg" }, quantity: "0,5 kg" });
+  });
+});
+
+describe("WooCommerce (Super Veneza, search: arroz)", () => {
+  const p = parseWooCommerce(fixture("veneza.json"), "veneza");
+
+  it("parses products with minor-unit prices", () => {
+    expect(p).toHaveLength(2);
+    expect(p[0]).toMatchObject({
+      store: "veneza",
+      id: "3682",
+      name: "Arroz Catarinão parboilizado",
+      price: 3.99,
+      url: "https://superveneza.com/produto/arroz-catarinao-parboilizado-1kg/",
+    });
   });
 
-  it("normalizes base prices to per kg/L", () => {
-    expect(parseLidlBasePrice("1 L = 0,83")).toEqual({ value: 0.83, unit: "L" });
-    expect(parseLidlBasePrice("100 g = 0,59")).toEqual({ value: 5.9, unit: "kg" });
-    expect(parseLidlBasePrice(undefined)).toBeUndefined();
+  it("decodes HTML entities, skips out-of-stock and reads sale prices", () => {
+    const [x, ...rest] = parseWooCommerce(
+      [
+        {
+          id: 1,
+          name: "Feij&atilde;o carioca &#8211; 1kg",
+          permalink: "https://superveneza.com/produto/feijao/",
+          is_in_stock: true,
+          prices: { price: "699", regular_price: "799", currency_minor_unit: 2 },
+        },
+        { id: 2, name: "Esgotado", permalink: "https://superveneza.com/produto/x/", is_in_stock: false, prices: { price: "100" } },
+      ],
+      "veneza",
+    );
+    expect(rest).toHaveLength(0);
+    expect(x).toMatchObject({ name: "Feijão carioca – 1kg", price: 6.99, listPrice: 7.99 });
+  });
+
+  it("decodes Portuguese accent entities", () => {
+    expect(decodeEntities("A&ccedil;&uacute;car Uni&atilde;o &Oacute;leo P&ecirc;ssego n&ordm; 1 &amp; Cia")).toBe(
+      "Açúcar União Óleo Pêssego nº 1 & Cia",
+    );
   });
 });

@@ -13,7 +13,7 @@ export const DEFAULT_DIR: Record<SortKey, SortDir> = {
 
 /**
  * Sorts products by `key` in direction `dir`. Ties are always broken by the lowest price.
- * For unit price, products are grouped by unit (€/kg, €/L, …) and those without a unit
+ * For unit price, products are grouped by unit (per kg, per L, …) and those without a unit
  * price stay at the end in either direction.
  */
 export function sortProducts(products: Product[], key: SortKey, dir: SortDir): Product[] {

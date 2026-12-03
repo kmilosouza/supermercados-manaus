@@ -78,7 +78,7 @@ export function parseSize(text: string | undefined | null): { amount: number; un
   return amount > 0 ? { amount, unit: u.unit } : undefined;
 }
 
-/** Computes €/kg or €/L from a price and a size text, rounded to cents. */
+/** Computes price per kg or L from a price and a size text, rounded to cents. */
 export function deriveUnitPrice(price: number, ...texts: (string | undefined)[]): UnitPrice | undefined {
   for (const t of texts) {
     const size = parseSize(t);

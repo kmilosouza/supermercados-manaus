@@ -8,9 +8,9 @@ import type { Product, SearchResponse, StoreId } from "@/lib/types";
 import { AlertIcon, ArrowDownIcon, ArrowUpIcon, BasketIcon, ScaleIcon, SearchIcon, TagIcon } from "./icons";
 import { ProductCard, ProductCardSkeleton, type Highlight } from "./ProductCard";
 import { SearchForm } from "./SearchForm";
-import { APP_NAME, eur, STORE_ORDER, STORE_STYLE } from "./stores";
+import { APP_NAME, CITY, money, STORE_ORDER, STORE_STYLE } from "./stores";
 
-const SUGGESTIONS = ["leite meio gordo", "azeite", "arroz agulha", "café", "atum", "bacalhau", "iogurte grego", "ovos"];
+const SUGGESTIONS = ["leite ninho", "arroz tio joão", "feijão carioca", "café", "açúcar", "óleo de soja", "farinha de mandioca", "frango"];
 
 const SORT_LABEL: Record<SortKey, string> = {
   relevance: "Relevância",
@@ -38,11 +38,11 @@ export default function SearchApp() {
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? "Erro na pesquisa");
+      if (!res.ok) throw new Error(body.error ?? "Erro na busca");
       setData(body);
       setShowPartial(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro na pesquisa");
+      setError(err instanceof Error ? err.message : "Erro na busca");
     } finally {
       setLoading(false);
     }
@@ -126,7 +126,7 @@ export default function SearchApp() {
                     <DealCard
                       icon={<TagIcon className="h-5 w-5" />}
                       label="Preço mais baixo"
-                      value={eur.format(deals.cheapest.price)}
+                      value={money.format(deals.cheapest.price)}
                       product={deals.cheapest}
                     />
                   )}
@@ -134,7 +134,7 @@ export default function SearchApp() {
                     <DealCard
                       icon={<ScaleIcon className="h-5 w-5" />}
                       label={`Melhor preço por ${deals.bestUnit.unitPrice.unit}`}
-                      value={`${eur.format(deals.bestUnit.unitPrice.value)}/${deals.bestUnit.unitPrice.unit}`}
+                      value={`${money.format(deals.bestUnit.unitPrice.value)}/${deals.bestUnit.unitPrice.unit}`}
                       product={deals.bestUnit}
                     />
                   )}
@@ -221,7 +221,7 @@ export default function SearchApp() {
               .filter((r) => r.error)
               .map((r) => (
                 <ErrorBox key={r.store} tone="warning">
-                  <strong className="font-semibold">{r.storeName} indisponível de momento:</strong> {r.error}
+                  <strong className="font-semibold">{r.storeName} indisponível no momento:</strong> {r.error}
                 </ErrorBox>
               ))}
 
@@ -265,8 +265,7 @@ export default function SearchApp() {
       </main>
 
       <footer className="border-t border-stone-200 py-6 text-center text-xs text-stone-500 dark:border-stone-800">
-        Preços obtidos dos sites de cada supermercado e podem variar em loja. Os preços do Lidl referem-se a
-        promoções do folheto.
+        Preços obtidos dos sites de cada supermercado para {CITY} (AM) e podem variar na loja.
       </footer>
     </div>
   );
@@ -290,13 +289,13 @@ function Hero({
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-emerald-100 via-stone-50 to-stone-50 dark:from-emerald-950/60 dark:via-stone-950 dark:to-stone-950" />
       <div className="relative mx-auto flex max-w-3xl flex-col items-center px-4 pb-24 pt-20 text-center sm:pt-28">
         <span className="mb-5 rounded-full border border-emerald-200 bg-white/70 px-3 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-900 dark:bg-stone-900/70 dark:text-emerald-300">
-          4 supermercados · preços em tempo real
+          {STORE_ORDER.length} supermercados de {CITY} · preços em tempo real
         </span>
         <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-          Compare preços de supermercado <span className="text-emerald-600">num só lugar</span>
+          Compare preços dos supermercados de {CITY} <span className="text-emerald-600">em um só lugar</span>
         </h1>
         <p className="mt-4 max-w-xl text-base text-stone-600 text-balance sm:text-lg dark:text-stone-400">
-          Pesquise um produto e veja lado a lado os preços, promoções e o preço por kg ou litro.
+          Busque um produto e veja lado a lado os preços, as promoções e o preço por kg ou litro.
         </p>
 
         <div className="mt-8 w-full">
@@ -318,7 +317,7 @@ function Hero({
         </div>
 
         <div className="mt-14 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-stone-500">
-          <span>Pesquisamos em</span>
+          <span>Buscamos em</span>
           {STORE_ORDER.map((id) => (
             <span key={id} className="flex items-center gap-2 font-medium text-stone-700 dark:text-stone-300">
               <span className={`h-2.5 w-2.5 rounded-full ${STORE_STYLE[id].dot}`} />
@@ -383,7 +382,7 @@ function EmptyState({
         {partialOnly ? `Nenhum produto contém todas as palavras de “${query}”` : `Nenhum produto encontrado para “${query}”`}
       </p>
       <p className="mt-1 text-sm text-stone-500">
-        {partialOnly ? "Veja os resultados parciais abaixo, ou tente uma pesquisa mais simples." : "Experimente outra pesquisa:"}
+        {partialOnly ? "Veja os resultados parciais abaixo ou tente uma busca mais simples." : "Experimente outra busca:"}
       </p>
       {!partialOnly && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">

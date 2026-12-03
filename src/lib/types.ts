@@ -1,4 +1,4 @@
-export type StoreId = "continente" | "auchan" | "pingodoce" | "lidl";
+export type StoreId = "novaera" | "atacadao" | "veneza";
 
 export interface UnitPrice {
   value: number;
@@ -11,7 +11,7 @@ export interface Product {
   id: string;
   name: string;
   brand?: string;
-  /** Current selling price in EUR. */
+  /** Current selling price in BRL. */
   price: number;
   /** Original price when the product is on promotion. */
   listPrice?: number;
@@ -20,7 +20,7 @@ export interface Product {
   quantity?: string;
   imageUrl?: string;
   url: string;
-  /** Limited availability, e.g. Lidl leaflet offers: "Disponível na loja 30.11. - 06.12.". */
+  /** Limited availability or validity window shown on the card, e.g. "Oferta válida até 06/12". */
   availability?: string;
   /** How well the product matches the search, 0..1 (+0.1 phrase bonus). >= 1 means all terms matched. */
   relevance: number;

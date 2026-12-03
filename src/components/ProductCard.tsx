@@ -2,13 +2,13 @@ import { discountPercent } from "@/lib/deals";
 import { isFullMatch } from "@/lib/relevance";
 import type { Product } from "@/lib/types";
 import { CalendarIcon, ExternalIcon } from "./icons";
-import { eur, STORE_STYLE } from "./stores";
+import { money, STORE_STYLE } from "./stores";
 
 export type Highlight = "cheapest" | "bestUnit";
 
 const HIGHLIGHT_LABEL: Record<Highlight, string> = {
   cheapest: "Mais barato",
-  bestUnit: "Melhor €/kg·L",
+  bestUnit: "Melhor R$/kg·L",
 };
 
 export function ProductCard({ p, highlights = [] }: { p: Product; highlights?: Highlight[] }) {
@@ -30,7 +30,7 @@ export function ProductCard({ p, highlights = [] }: { p: Product; highlights?: H
         target="_blank"
         rel="noopener noreferrer"
         className="flex flex-1 flex-col focus-visible:outline-none"
-        aria-label={`${p.name}, ${eur.format(p.price)} no ${store.label}. Abrir na loja.`}
+        aria-label={`${p.name}, ${money.format(p.price)} no ${store.label}. Abrir na loja.`}
       >
         <div className="relative flex aspect-[4/3] items-center justify-center bg-white p-4">
           {p.imageUrl ? (
@@ -76,12 +76,12 @@ export function ProductCard({ p, highlights = [] }: { p: Product; highlights?: H
 
           <div className="mt-auto pt-3">
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-xl font-bold tracking-tight text-stone-900 dark:text-white">{eur.format(p.price)}</span>
-              {p.listPrice && <span className="text-sm text-stone-400 line-through">{eur.format(p.listPrice)}</span>}
+              <span className="text-xl font-bold tracking-tight text-stone-900 dark:text-white">{money.format(p.price)}</span>
+              {p.listPrice && <span className="text-sm text-stone-400 line-through">{money.format(p.listPrice)}</span>}
             </div>
             {p.unitPrice && (
               <span className="mt-1 inline-block rounded-md bg-stone-100 px-1.5 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-                {eur.format(p.unitPrice.value)}/{p.unitPrice.unit}
+                {money.format(p.unitPrice.value)}/{p.unitPrice.unit}
               </span>
             )}
             {p.availability && (

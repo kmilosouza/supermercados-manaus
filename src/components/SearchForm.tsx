@@ -27,8 +27,8 @@ export function SearchForm({ value, onChange, onSubmit, loading, size = "sm", au
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Procure um produto: leite, azeite, arroz…"
-        aria-label="Produto a pesquisar"
+        placeholder="Busque um produto: leite, arroz, café…"
+        aria-label="Produto a buscar"
         autoFocus={autoFocus}
         className={`min-w-0 flex-1 bg-transparent text-stone-900 outline-none placeholder:text-stone-400 dark:text-stone-100 ${
           lg ? "py-2 text-lg" : "py-1.5 text-sm"
@@ -38,7 +38,7 @@ export function SearchForm({ value, onChange, onSubmit, loading, size = "sm", au
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Limpar pesquisa"
+          aria-label="Limpar busca"
           className="rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
         >
           <CloseIcon className="h-4 w-4" />
@@ -51,7 +51,7 @@ export function SearchForm({ value, onChange, onSubmit, loading, size = "sm", au
           lg ? "px-6 py-3 text-base" : "px-4 py-1.5 text-sm"
         }`}
       >
-        {loading ? "A pesquisar…" : "Pesquisar"}
+        {loading ? "Buscando…" : "Buscar"}
       </button>
     </form>
   );

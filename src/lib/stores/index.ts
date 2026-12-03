@@ -1,8 +1,6 @@
 import type { ParsedProduct, StoreId } from "../types";
-import { searchAuchan } from "./auchan";
-import { searchContinente } from "./continente";
-import { searchLidl } from "./lidl";
-import { searchPingoDoce } from "./pingodoce";
+import { createVtexSearch } from "./vtex";
+import { createWooCommerceSearch } from "./woocommerce";
 
 export interface StoreAdapter {
   id: StoreId;
@@ -12,11 +10,25 @@ export interface StoreAdapter {
   cacheTtlMs?: number;
 }
 
+/** A postal code (CEP) in central Manaus, used by stores that price by region. */
+export const MANAUS_CEP = "69005000";
+
 /** To add a supermarket, write an adapter and register it here. */
 export const STORES: StoreAdapter[] = [
-  { id: "continente", name: "Continente", search: searchContinente },
-  { id: "pingodoce", name: "Pingo Doce", search: searchPingoDoce },
-  { id: "auchan", name: "Auchan", search: searchAuchan },
-  // Searches a locally held copy of Lidl's offers (see lidl.ts), so no extra caching needed.
-  { id: "lidl", name: "Lidl", search: searchLidl, cacheTtlMs: 0 },
+  {
+    id: "novaera",
+    name: "Nova Era",
+    search: createVtexSearch({ store: "novaera", baseUrl: "https://www.supernovaera.com.br" }),
+  },
+  {
+    id: "atacadao",
+    name: "Atacadão",
+    // National chain: prices and stock depend on the region (Manaus Moderna / Manaus Japim stores).
+    search: createVtexSearch({ store: "atacadao", baseUrl: "https://www.atacadao.com.br", postalCode: MANAUS_CEP }),
+  },
+  {
+    id: "veneza",
+    name: "Super Veneza",
+    search: createWooCommerceSearch("veneza", "https://superveneza.com"),
+  },
 ];
