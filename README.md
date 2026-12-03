@@ -23,7 +23,7 @@ npm test         # parser tests against saved store responses
 
 API:
 - `GET /api/search?q=arroz` returns `{ query, results: [{ store, storeName, products, error? }] }`.
-- `GET /api/basket` returns the cheapest **Cesta Básica**: `{ lines: [{ item, product?, compared }], total, found, unavailableStores, generatedAt }`.
+- `GET /api/basket` returns the **Cesta Básica** comparison: `{ lines, total, found, stores, bestSingleStore?, savingVsBestSingle?, unavailableStores, generatedAt }`.
 
 ## Cesta Básica
 
@@ -33,6 +33,15 @@ across all stores, with the store it comes from and the total at the end. Items 
 exclude a product (e.g. "integral" for white rice) and the accepted pack size (e.g. 5 kg rice), so the
 comparison is like for like. The size is read from the product name, or from the product URL when the name
 has none. Items that no store has in that size are shown as "não encontrado" and left out of the total.
+
+The panel compares buying the whole basket in each supermarket with combining them (each item where it is
+cheapest):
+- **Per store**: the cheapest matching product of each item in that store, its total and the missing items.
+- **Fair comparison**: a store is compared with the combined price of the *same items* it has, so a store
+  missing items does not look cheaper (`extra` = store total − combined price of those items).
+- **Savings**: the cheapest store that has every item is the "best single store"; `savingVsBestSingle` is how
+  much combining saves compared with it.
+- A comparison table shows each item's price per store, with the cheapest highlighted.
 The basket is cached for 30 minutes.
 
 ## How it works

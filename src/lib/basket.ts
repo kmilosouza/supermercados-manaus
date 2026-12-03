@@ -3,7 +3,7 @@
 
 import { parseSize } from "./parse";
 import { relevance } from "./relevance";
-import type { Product } from "./types";
+import type { Product, StoreId } from "./types";
 
 export interface BasketItem {
   id: string;
@@ -144,30 +144,109 @@ export interface BasketLine {
   compared: number;
 }
 
+/** The basket bought entirely in one store. `products` is aligned with `BasketResult.lines`. */
+export interface StoreBasket {
+  store: StoreId;
+  storeName: string;
+  /** Cheapest matching product of each item in this store (null when the store doesn't have it). */
+  products: (Product | null)[];
+  /** Sum of the items this store has. */
+  total: number;
+  found: number;
+  /** Whether the store has every item of the basket. */
+  complete: boolean;
+  /** The store could not be searched for at least one item, so its basket may be incomplete. */
+  unavailable: boolean;
+  /** What the same items cost when each is bought in the cheapest store (the fair comparison). */
+  combinedSameItems: number;
+  /** How much more this store costs than combining stores, for the same items (>= 0). */
+  extra: number;
+}
+
 export interface BasketResult {
+  /** Combined basket: each item from the store where it is cheapest. */
   lines: BasketLine[];
   /** Sum of the cheapest prices of the items that were found. */
   total: number;
   found: number;
+  /** The basket in each store, cheapest complete store first. */
+  stores: StoreBasket[];
+  /** Cheapest store that has every item (if any). */
+  bestSingleStore?: StoreId;
+  /** How much combining stores saves compared with the best single store. */
+  savingVsBestSingle?: number;
   /** Stores that could not be searched for at least one item. */
   unavailableStores: string[];
   generatedAt: string;
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+const cheapest = (products: Product[]) =>
+  products.reduce<Product | undefined>((best, p) => (!best || p.price < best.price ? p : best), undefined);
+
 /** Picks the cheapest matching product for an item from all the stores' results. */
 export function pickCheapest(item: BasketItem, products: Product[]): BasketLine {
   const matches = products.filter((p) => matchesItem(item, p));
-  const product = matches.reduce<Product | undefined>((best, p) => (!best || p.price < best.price ? p : best), undefined);
-  return { item: { id: item.id, label: item.label }, product, compared: matches.length };
+  return { item: { id: item.id, label: item.label }, product: cheapest(matches), compared: matches.length };
 }
 
-export function summarize(lines: BasketLine[], unavailableStores: string[], now = new Date()): BasketResult {
-  const total = Math.round(lines.reduce((sum, l) => sum + (l.product?.price ?? 0), 0) * 100) / 100;
+export interface StoreInfo {
+  id: StoreId;
+  name: string;
+  /** True when the store failed for at least one item search. */
+  unavailable: boolean;
+}
+
+/**
+ * Builds the combined basket and each store's basket from the products found for each item.
+ * `productsPerItem[i]` holds every product returned (by all stores) when searching `items[i]`.
+ */
+export function buildBasket(
+  items: BasketItem[],
+  productsPerItem: Product[][],
+  stores: StoreInfo[],
+  now = new Date(),
+): BasketResult {
+  const matchesPerItem = items.map((item, i) => productsPerItem[i].filter((p) => matchesItem(item, p)));
+  const lines: BasketLine[] = items.map((item, i) => ({
+    item: { id: item.id, label: item.label },
+    product: cheapest(matchesPerItem[i]),
+    compared: matchesPerItem[i].length,
+  }));
+
+  const storeBaskets: StoreBasket[] = stores.map((s) => {
+    const products = matchesPerItem.map((matches) => cheapest(matches.filter((p) => p.store === s.id)) ?? null);
+    const has = products.map((p) => p !== null);
+    const total = round2(products.reduce((sum, p) => sum + (p?.price ?? 0), 0));
+    const combinedSameItems = round2(lines.reduce((sum, l, i) => sum + (has[i] ? l.product!.price : 0), 0));
+    const found = has.filter(Boolean).length;
+    return {
+      store: s.id,
+      storeName: s.name,
+      products,
+      total,
+      found,
+      complete: found === items.length,
+      unavailable: s.unavailable,
+      combinedSameItems,
+      extra: round2(Math.max(0, total - combinedSameItems)),
+    };
+  });
+
+  // Complete stores first (cheapest first), then by number of items found, then by total.
+  storeBaskets.sort((a, b) => Number(b.complete) - Number(a.complete) || b.found - a.found || a.total - b.total);
+
+  const best = storeBaskets.find((s) => s.complete && !s.unavailable);
+  const total = round2(lines.reduce((sum, l) => sum + (l.product?.price ?? 0), 0));
   return {
     lines,
     total,
     found: lines.filter((l) => l.product).length,
-    unavailableStores,
+    stores: storeBaskets,
+    bestSingleStore: best?.store,
+    savingVsBestSingle: best ? round2(best.total - total) : undefined,
+    unavailableStores: stores.filter((s) => s.unavailable).map((s) => s.name),
     generatedAt: now.toISOString(),
   };
 }

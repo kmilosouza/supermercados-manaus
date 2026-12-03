@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BASKET_ITEMS, matchesItem, pickCheapest, productSize, summarize, type BasketItem } from "../src/lib/basket";
+import { BASKET_ITEMS, buildBasket, matchesItem, pickCheapest, productSize, type BasketItem, type StoreInfo } from "../src/lib/basket";
 import type { Product } from "../src/lib/types";
 
 const item = (id: string) => BASKET_ITEMS.find((i) => i.id === id)!;
@@ -56,7 +56,7 @@ describe("matchesItem", () => {
   });
 });
 
-describe("pickCheapest / summarize", () => {
+describe("pickCheapest", () => {
   const feijao: BasketItem = item("feijao");
 
   it("picks the cheapest matching product across stores", () => {
@@ -73,14 +73,74 @@ describe("pickCheapest / summarize", () => {
   it("reports items that were not found", () => {
     expect(pickCheapest(feijao, [p("Arroz 5kg")])).toEqual({ item: { id: "feijao", label: feijao.label }, product: undefined, compared: 0 });
   });
+});
 
-  it("totals the prices of the items found", () => {
-    const lines = [
-      pickCheapest(feijao, [p("Feijão Carioca 1kg", { price: 6.49 })]),
-      pickCheapest(item("sal"), [p("Sal Refinado 1kg", { price: 1.49 })]),
-      pickCheapest(item("arroz"), []),
-    ];
-    const r = summarize(lines, [], new Date("2026-12-03T12:00:00Z"));
-    expect(r).toMatchObject({ total: 7.98, found: 2, unavailableStores: [], generatedAt: "2026-12-03T12:00:00.000Z" });
+describe("buildBasket: comparing stores", () => {
+  const items = [item("arroz"), item("feijao"), item("sal")];
+  const stores: StoreInfo[] = [
+    { id: "novaera", name: "Nova Era", unavailable: false },
+    { id: "atacadao", name: "Atacadão", unavailable: false },
+    { id: "veneza", name: "Super Veneza", unavailable: false },
+  ];
+  // Prices: arroz NE 30 / AT 26, feijão NE 6.79 / AT 6.49, sal NE 1.99 / AT 2.59 / VE 1.50
+  const productsPerItem = [
+    [p("Arroz Tipo 1 5kg", { store: "novaera", price: 30 }), p("Arroz Agulhinha 5kg", { store: "atacadao", price: 26 })],
+    [p("Feijão Carioca 1kg", { store: "novaera", price: 6.79 }), p("Feijão Carioca Tipo 1 1kg", { store: "atacadao", price: 6.49 })],
+    [
+      p("Sal Refinado 1kg", { store: "novaera", price: 1.99 }),
+      p("Sal Refinado Lebre 1kg", { store: "atacadao", price: 2.59 }),
+      p("Sal Refinado Pop 1kg", { store: "atacadao", price: 2.29 }),
+      p("Sal Refinado 1kg", { store: "veneza", price: 1.5 }),
+    ],
+  ];
+  const r = buildBasket(items, productsPerItem, stores, new Date("2026-12-03T12:00:00Z"));
+  const byStore = (id: string) => r.stores.find((s) => s.store === id)!;
+
+  it("combines the cheapest item of each store", () => {
+    expect(r.lines.map((l) => [l.item.id, l.product?.store, l.product?.price])).toEqual([
+      ["arroz", "atacadao", 26],
+      ["feijao", "atacadao", 6.49],
+      ["sal", "veneza", 1.5],
+    ]);
+    expect(r).toMatchObject({ total: 33.99, found: 3, generatedAt: "2026-12-03T12:00:00.000Z" });
+  });
+
+  it("builds each store's basket with its own cheapest product per item", () => {
+    expect(byStore("atacadao")).toMatchObject({ total: 34.78, found: 3, complete: true });
+    expect(byStore("atacadao").products.map((x) => x?.price)).toEqual([26, 6.49, 2.29]);
+    expect(byStore("novaera")).toMatchObject({ total: 38.78, found: 3, complete: true });
+    expect(byStore("veneza")).toMatchObject({ total: 1.5, found: 1, complete: false });
+    expect(byStore("veneza").products.map((x) => x?.price)).toEqual([undefined, undefined, 1.5]);
+  });
+
+  it("compares each store with combining stores for the same items", () => {
+    expect(byStore("atacadao")).toMatchObject({ combinedSameItems: 33.99, extra: 0.79 });
+    expect(byStore("novaera")).toMatchObject({ combinedSameItems: 33.99, extra: 4.79 });
+    // Veneza only has salt, which is cheapest there: nothing to save on those items.
+    expect(byStore("veneza")).toMatchObject({ combinedSameItems: 1.5, extra: 0 });
+  });
+
+  it("lists complete stores first, cheapest first", () => {
+    expect(r.stores.map((s) => s.store)).toEqual(["atacadao", "novaera", "veneza"]);
+  });
+
+  it("names the best single store and the saving of combining", () => {
+    expect(r.bestSingleStore).toBe("atacadao");
+    expect(r.savingVsBestSingle).toBe(0.79);
+  });
+
+  it("never picks a store that failed as the best single store", () => {
+    const failing = stores.map((s) => (s.id === "atacadao" ? { ...s, unavailable: true } : s));
+    const r2 = buildBasket(items, productsPerItem, failing);
+    expect(r2.bestSingleStore).toBe("novaera");
+    expect(r2.savingVsBestSingle).toBe(4.79);
+    expect(r2.unavailableStores).toEqual(["Atacadão"]);
+  });
+
+  it("has no best single store when none has every item", () => {
+    const r3 = buildBasket(items, [productsPerItem[0], [], productsPerItem[2]], stores);
+    expect(r3.found).toBe(2);
+    expect(r3.bestSingleStore).toBeUndefined();
+    expect(r3.savingVsBestSingle).toBeUndefined();
   });
 });
