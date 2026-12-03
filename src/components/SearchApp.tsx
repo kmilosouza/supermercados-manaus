@@ -5,7 +5,8 @@ import { findDeals } from "@/lib/deals";
 import { isFullMatch } from "@/lib/relevance";
 import { DEFAULT_DIR, sortProducts, type SortDir, type SortKey } from "@/lib/sort";
 import type { Product, SearchResponse, StoreId, StoreResult } from "@/lib/types";
-import { AlertIcon, ArrowDownIcon, ArrowUpIcon, BasketIcon, ScaleIcon, SearchIcon, TagIcon } from "./icons";
+import { BasketPanel, useBasket } from "./BasketPanel";
+import { AlertIcon, ArrowDownIcon, ArrowUpIcon, BasketIcon, ListIcon, ScaleIcon, SearchIcon, TagIcon } from "./icons";
 import { ProductRow, ProductRowSkeleton, type Highlight } from "./ProductRow";
 import { SearchForm } from "./SearchForm";
 import { APP_NAME, CITY, money, STORE_ORDER, STORE_STYLE } from "./stores";
@@ -28,6 +29,13 @@ export default function SearchApp() {
   const [dir, setDir] = useState<SortDir>(DEFAULT_DIR.relevance);
   const [showPartial, setShowPartial] = useState(false);
   const [hidden, setHidden] = useState<Set<StoreId>>(new Set());
+  const [basketOpen, setBasketOpen] = useState(false);
+  const basket = useBasket();
+
+  function openBasket() {
+    basket.load();
+    setBasketOpen(true);
+  }
 
   async function runSearch(raw: string) {
     const q = raw.trim();
@@ -110,12 +118,31 @@ export default function SearchApp() {
               <SearchForm value={query} onChange={setQuery} onSubmit={() => runSearch(query)} loading={loading} />
             </div>
           )}
+          <button
+            onClick={openBasket}
+            className={`flex shrink-0 items-center gap-2 rounded-lg border border-sun-400/60 px-3 py-1.5 text-sm font-semibold text-sun-400 transition hover:bg-sun-400 hover:text-forest-950 ${
+              showHero ? "ml-auto" : ""
+            }`}
+          >
+            <ListIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Cesta Básica</span>
+            <span className="sm:hidden">Cesta</span>
+          </button>
         </div>
       </header>
 
+      <BasketPanel open={basketOpen} onClose={() => setBasketOpen(false)} basket={basket} />
+
       <main className="flex-1">
         {showHero ? (
-          <Hero query={query} setQuery={setQuery} onSearch={runSearch} loading={loading} error={error} />
+          <Hero
+            query={query}
+            setQuery={setQuery}
+            onSearch={runSearch}
+            loading={loading}
+            error={error}
+            onOpenBasket={openBasket}
+          />
         ) : (
           <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr]">
             {/* Sidebar: stores + sort */}
@@ -201,12 +228,14 @@ function Hero({
   onSearch,
   loading,
   error,
+  onOpenBasket,
 }: {
   query: string;
   setQuery: (q: string) => void;
   onSearch: (q: string) => void;
   loading: boolean;
   error: string | null;
+  onOpenBasket: () => void;
 }) {
   return (
     <>
@@ -248,6 +277,21 @@ function Hero({
       </section>
 
       <section className="mx-auto -mt-10 w-full max-w-6xl px-4 pb-16 sm:px-6">
+        <button
+          onClick={onOpenBasket}
+          className="group mb-4 flex w-full items-center gap-4 rounded-2xl bg-sun-400 p-5 text-left text-forest-950 shadow-lg shadow-forest-950/10 transition hover:bg-sun-300"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest-900 text-sun-400">
+            <ListIcon className="h-6 w-6" />
+          </span>
+          <span className="flex-1">
+            <span className="block font-display text-xl font-bold">Cesta Básica</span>
+            <span className="block text-sm text-forest-900/80">
+              Veja quanto custa a cesta básica montando cada item no supermercado mais barato de {CITY}.
+            </span>
+          </span>
+          <span className="hidden font-display text-sm font-semibold transition group-hover:translate-x-1 sm:block">Ver cesta →</span>
+        </button>
         <div className="grid gap-3 sm:grid-cols-3">
           {STORE_ORDER.map((id) => (
             <div

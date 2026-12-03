@@ -21,7 +21,19 @@ npm run dev      # http://localhost:3000
 npm test         # parser tests against saved store responses
 ```
 
-API: `GET /api/search?q=arroz` returns `{ query, results: [{ store, storeName, products, error? }] }`.
+API:
+- `GET /api/search?q=arroz` returns `{ query, results: [{ store, storeName, products, error? }] }`.
+- `GET /api/basket` returns the cheapest **Cesta Básica**: `{ lines: [{ item, product?, compared }], total, found, unavailableStores, generatedAt }`.
+
+## Cesta Básica
+
+The "Cesta Básica" button shows a typical supermarket basket of 12 staples, each at the lowest price found
+across all stores, with the store it comes from and the total at the end. Items are defined in
+`src/lib/basket.ts`: for each one, the search terms, words that must appear in the product name, words that
+exclude a product (e.g. "integral" for white rice) and the accepted pack size (e.g. 5 kg rice), so the
+comparison is like for like. The size is read from the product name, or from the product URL when the name
+has none. Items that no store has in that size are shown as "não encontrado" and left out of the total.
+The basket is cached for 30 minutes.
 
 ## How it works
 
@@ -32,6 +44,7 @@ src/lib/stores/index.ts         store registry (add new supermarkets here)
 src/lib/search.ts               parallel search, 10 s timeout per store, per-store in-memory cache (10 min)
 src/lib/relevance.ts            filters out results that do not contain every searched word
 src/lib/sort.ts, deals.ts       sorting, best deals and discounts
+src/lib/basket.ts               Cesta Básica items and matching rules; basket-search.ts builds it
 src/app/api/search/route.ts     API route
 src/components/                 search UI
 test/fixtures/                  real store responses used by the tests
