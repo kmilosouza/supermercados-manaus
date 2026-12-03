@@ -90,6 +90,8 @@ test/fixtures/                  real store responses used by the tests
 - Unit prices (R$/kg, R$/L) are derived from the product name (e.g. "Pacote 1kg", "Garrafa 900ml"),
   or from the weight for products sold by kg.
 - Atacadão is a wholesaler: some products have lower prices for larger quantities, which are not shown.
+- Store icons in `public/stores/` are each store's own favicon, downloaded from its website
+  (`src/components/StoreLogo.tsx`). They are the stores' trademarks, used only to identify them.
 - Check each store's terms of use before deploying publicly, and keep request volume low
   (the cache helps with that).
 

@@ -10,6 +10,7 @@ import { Alert, ComparisonSkeleton, ComparisonView, SidePanel } from "./Comparis
 import { CheckIcon, CloseIcon, ListIcon, MinusIcon, PlusIcon, SearchIcon, TrashIcon } from "./icons";
 import { entryKey, mainKey, toRequest, useShoppingList, type ListEntry } from "./shopping-list";
 import { money, STORE_STYLE } from "./stores";
+import { StoreLogo } from "./StoreLogo";
 
 const MAX_RESULTS = 12;
 
@@ -269,7 +270,7 @@ function SearchResult({ p, query, list }: { p: Product; query: string; list: Sho
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-medium leading-snug">{p.name}</p>
         <p className={`mt-0.5 flex items-center gap-1.5 text-xs font-semibold ${store.text}`}>
-          <span className={`h-2 w-2 rounded-full ${store.dot}`} />
+          <StoreLogo store={p.store} size="xs" />
           {store.label}
           <span className="font-normal text-stone-500">· {money.format(p.price)}</span>
         </p>

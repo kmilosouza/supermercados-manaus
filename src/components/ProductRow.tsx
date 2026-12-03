@@ -4,6 +4,7 @@ import type { Product } from "@/lib/types";
 import { CalendarIcon, ExternalIcon } from "./icons";
 import { AddButton } from "./ListPanel";
 import { money, STORE_STYLE } from "./stores";
+import { StoreLogo } from "./StoreLogo";
 
 export type Highlight = "cheapest" | "bestUnit";
 
@@ -56,7 +57,10 @@ export function ProductRow({
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`text-xs font-semibold ${store.text}`}>{store.label}</span>
+            <span className={`flex items-center gap-1.5 text-xs font-semibold ${store.text}`}>
+              <StoreLogo store={p.store} size="xs" />
+              {store.label}
+            </span>
             {highlights.map((h) => (
               <span key={h} className="rounded bg-sun-400 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-forest-950">
                 {HIGHLIGHT_LABEL[h]}

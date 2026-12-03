@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BasketResult, StoreBasket } from "@/lib/basket";
 import { AlertIcon, CloseIcon, ExternalIcon, TagIcon } from "./icons";
 import { money, STORE_STYLE } from "./stores";
+import { StoreLogo } from "./StoreLogo";
 
 type Tab = "compare" | "list";
 
@@ -196,7 +197,10 @@ function StoreCard({ s, isBest, totalItems, missing }: { s: StoreBasket; isBest:
     >
       <span className={`absolute inset-y-0 left-0 w-1.5 ${style.edge}`} aria-hidden="true" />
       <div className="flex items-center justify-between gap-2">
-        <p className={`text-sm font-semibold ${style.text}`}>{s.storeName}</p>
+        <p className={`flex items-center gap-2 text-sm font-semibold ${style.text}`}>
+          <StoreLogo store={s.store} />
+          {s.storeName}
+        </p>
         {isBest && (
           <span className="rounded bg-forest-600 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-white">
             Melhor loja única
@@ -250,7 +254,7 @@ function CompareTable({ data }: { data: BasketResult }) {
             {stores.map((s) => (
               <th key={s.store} scope="col" className="px-3 py-3 text-right font-semibold">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${STORE_STYLE[s.store].dot}`} />
+                  <StoreLogo store={s.store} size="xs" />
                   {s.storeName}
                 </span>
               </th>
@@ -338,7 +342,7 @@ function CheapestList({ data }: { data: BasketResult }) {
                     {p.name}
                   </p>
                   <p className={`mt-0.5 flex items-center gap-1.5 text-xs font-semibold ${store.text}`}>
-                    <span className={`h-2 w-2 rounded-full ${store.dot}`} />
+                    <StoreLogo store={p.store} size="xs" />
                     {store.label}
                     <ExternalIcon className="h-3 w-3 opacity-0 transition group-hover:opacity-100" />
                   </p>

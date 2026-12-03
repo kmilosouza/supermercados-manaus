@@ -12,6 +12,7 @@ import { AlertIcon, ArrowDownIcon, ArrowUpIcon, BasketIcon, CheckIcon, ListIcon,
 import { ProductRow, ProductRowSkeleton, type Highlight } from "./ProductRow";
 import { SearchForm } from "./SearchForm";
 import { APP_NAME, CITY, money, STORE_ORDER, STORE_STYLE } from "./stores";
+import { StoreLogo } from "./StoreLogo";
 
 const SUGGESTIONS = ["leite ninho", "arroz tio joão", "feijão carioca", "café", "açúcar", "óleo de soja", "farinha de mandioca", "frango"];
 
@@ -342,7 +343,7 @@ function Hero({
               key={id}
               className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-lg shadow-forest-950/5 ring-1 ring-stone-200 dark:bg-forest-950 dark:ring-forest-900"
             >
-              <span className={`h-10 w-1.5 rounded-full ${STORE_STYLE[id].edge}`} />
+              <StoreLogo store={id} size="lg" />
               <div>
                 <p className="font-display font-semibold text-forest-950 dark:text-white">{STORE_STYLE[id].label}</p>
                 <p className="text-xs text-stone-500">Preços de {CITY}</p>
@@ -386,7 +387,7 @@ function StoreFilter({
                 onChange={() => onToggle(r.store)}
                 className="h-4 w-4 rounded accent-forest-600"
               />
-              <span className={`h-2.5 w-2.5 rounded-full ${style.dot}`} />
+              <StoreLogo store={r.store} size="xs" />
               <span className={`flex-1 ${on ? "text-forest-950 dark:text-white" : "text-stone-400 line-through"}`}>{style.label}</span>
               {r.error ? (
                 <AlertIcon className="h-4 w-4 text-amber-500" />
