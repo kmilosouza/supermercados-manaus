@@ -3,11 +3,11 @@ import type { StoreId } from "@/lib/types";
 export const APP_NAME = "Cesta";
 export const CITY = "Manaus";
 
-/** Store display names and colours (dot = filter chip, badge = card label). */
-export const STORE_STYLE: Record<StoreId, { label: string; dot: string; badge: string }> = {
-  novaera: { label: "Nova Era", dot: "bg-orange-500", badge: "bg-orange-500 text-white" },
-  atacadao: { label: "Atacadão", dot: "bg-sky-700 ring-2 ring-red-500", badge: "bg-sky-700 text-white" },
-  veneza: { label: "Super Veneza", dot: "bg-violet-600", badge: "bg-violet-600 text-white" },
+/** Store display names and colours: dot (filters), edge (row stripe), text (row label). */
+export const STORE_STYLE: Record<StoreId, { label: string; dot: string; edge: string; text: string }> = {
+  novaera: { label: "Nova Era", dot: "bg-orange-500", edge: "bg-orange-500", text: "text-orange-600 dark:text-orange-400" },
+  atacadao: { label: "Atacadão", dot: "bg-sky-700", edge: "bg-sky-700", text: "text-sky-700 dark:text-sky-400" },
+  veneza: { label: "Super Veneza", dot: "bg-violet-600", edge: "bg-violet-600", text: "text-violet-700 dark:text-violet-400" },
 };
 
 export const STORE_ORDER: StoreId[] = ["novaera", "atacadao", "veneza"];

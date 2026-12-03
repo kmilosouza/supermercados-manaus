@@ -5,12 +5,13 @@ interface Props {
   onChange: (value: string) => void;
   onSubmit: () => void;
   loading: boolean;
-  size?: "lg" | "sm";
+  /** "hero": large, on the dark banner. "header": compact, in the top bar. */
+  variant?: "hero" | "header";
   autoFocus?: boolean;
 }
 
-export function SearchForm({ value, onChange, onSubmit, loading, size = "sm", autoFocus }: Props) {
-  const lg = size === "lg";
+export function SearchForm({ value, onChange, onSubmit, loading, variant = "header", autoFocus }: Props) {
+  const hero = variant === "hero";
   const canSubmit = value.trim().length >= 2 && !loading;
   return (
     <form
@@ -19,19 +20,21 @@ export function SearchForm({ value, onChange, onSubmit, loading, size = "sm", au
         e.preventDefault();
         if (canSubmit) onSubmit();
       }}
-      className={`flex w-full items-center gap-2 rounded-full border border-stone-200 bg-white shadow-sm transition focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/15 dark:border-stone-700 dark:bg-stone-900 ${
-        lg ? "p-2 pl-5" : "p-1 pl-4"
+      className={`flex w-full items-center gap-2 bg-white transition focus-within:ring-4 dark:bg-forest-950 ${
+        hero
+          ? "rounded-2xl p-2 pl-5 shadow-2xl shadow-black/20 focus-within:ring-sun-400/40"
+          : "rounded-xl border border-white/10 p-1 pl-3 focus-within:ring-sun-400/30"
       }`}
     >
-      <SearchIcon className={`shrink-0 text-stone-400 ${lg ? "h-5 w-5" : "h-4 w-4"}`} />
+      <SearchIcon className={`shrink-0 text-forest-500 ${hero ? "h-6 w-6" : "h-4 w-4"}`} />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Busque um produto: leite, arroz, café…"
+        placeholder={hero ? "O que você vai comprar hoje?" : "Buscar produto…"}
         aria-label="Produto a buscar"
         autoFocus={autoFocus}
-        className={`min-w-0 flex-1 bg-transparent text-stone-900 outline-none placeholder:text-stone-400 dark:text-stone-100 ${
-          lg ? "py-2 text-lg" : "py-1.5 text-sm"
+        className={`min-w-0 flex-1 bg-transparent text-forest-950 outline-none placeholder:text-stone-400 dark:text-white ${
+          hero ? "py-3 text-lg sm:text-xl" : "py-1.5 text-sm"
         }`}
       />
       {value && (
@@ -39,7 +42,7 @@ export function SearchForm({ value, onChange, onSubmit, loading, size = "sm", au
           type="button"
           onClick={() => onChange("")}
           aria-label="Limpar busca"
-          className="rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+          className="rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-forest-900 dark:hover:bg-forest-900 dark:hover:text-white"
         >
           <CloseIcon className="h-4 w-4" />
         </button>
@@ -47,8 +50,8 @@ export function SearchForm({ value, onChange, onSubmit, loading, size = "sm", au
       <button
         type="submit"
         disabled={!canSubmit}
-        className={`shrink-0 rounded-full bg-emerald-600 font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 ${
-          lg ? "px-6 py-3 text-base" : "px-4 py-1.5 text-sm"
+        className={`shrink-0 bg-sun-400 font-display font-semibold text-forest-950 transition hover:bg-sun-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+          hero ? "rounded-xl px-7 py-3.5 text-base" : "rounded-lg px-4 py-1.5 text-sm"
         }`}
       >
         {loading ? "Buscando…" : "Buscar"}

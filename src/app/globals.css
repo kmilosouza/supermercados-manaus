@@ -1,21 +1,38 @@
 @import "tailwindcss";
 
+/* Manaus theme: forest teal (Amazon) + sun yellow, on a warm off-white. */
 :root {
-  --background: #fafaf9;
-  --foreground: #1c1917;
+  --background: #f7f5ef;
+  --foreground: #10241f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-outfit);
+
+  --color-forest-50: #eef7f4;
+  --color-forest-100: #d5ece4;
+  --color-forest-200: #a9d8c9;
+  --color-forest-300: #74bca7;
+  --color-forest-400: #3f9a82;
+  --color-forest-500: #1f7d66;
+  --color-forest-600: #136452;
+  --color-forest-700: #0f5043;
+  --color-forest-800: #0d4037;
+  --color-forest-900: #0b332d;
+  --color-forest-950: #061f1b;
+
+  --color-sun-300: #ffe27a;
+  --color-sun-400: #ffd23f;
+  --color-sun-500: #f5b800;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0c0a09;
-    --foreground: #f5f5f4;
+    --background: #07181a;
+    --foreground: #e8f1ee;
   }
 }
 
@@ -23,4 +40,12 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Decorative leaf/river pattern for the hero band. */
+.leaf-pattern {
+  background-image:
+    radial-gradient(ellipse 60% 40% at 10% 110%, rgb(255 210 63 / 0.18), transparent 60%),
+    radial-gradient(ellipse 50% 50% at 95% -10%, rgb(116 188 167 / 0.25), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1.5'%3E%3Cpath d='M20 100C20 60 50 30 90 20C80 60 55 90 20 100Z'/%3E%3Cpath d='M20 100L90 20'/%3E%3Cpath d='M0 60c20-10 40 10 60 0s40-10 60 0'/%3E%3C/g%3E%3C/svg%3E");
 }

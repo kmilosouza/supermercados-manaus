@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { findDeals } from "@/lib/deals";
 import { isFullMatch } from "@/lib/relevance";
 import { DEFAULT_DIR, sortProducts, type SortDir, type SortKey } from "@/lib/sort";
-import type { Product, SearchResponse, StoreId } from "@/lib/types";
+import type { Product, SearchResponse, StoreId, StoreResult } from "@/lib/types";
 import { AlertIcon, ArrowDownIcon, ArrowUpIcon, BasketIcon, ScaleIcon, SearchIcon, TagIcon } from "./icons";
-import { ProductCard, ProductCardSkeleton, type Highlight } from "./ProductCard";
+import { ProductRow, ProductRowSkeleton, type Highlight } from "./ProductRow";
 import { SearchForm } from "./SearchForm";
 import { APP_NAME, CITY, money, STORE_ORDER, STORE_STYLE } from "./stores";
 
@@ -75,6 +75,11 @@ export default function SearchApp() {
     });
   }
 
+  function changeSort(key: SortKey) {
+    setSort(key);
+    setDir(DEFAULT_DIR[key]);
+  }
+
   function reset() {
     setData(null);
     setQuery("");
@@ -83,19 +88,25 @@ export default function SearchApp() {
   }
 
   const showHero = !data && !loading;
+  const storeResults = data
+    ? STORE_ORDER.map((id) => data.results.find((r) => r.store === id)).filter((r) => r !== undefined)
+    : [];
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100">
-      <header className="sticky top-0 z-20 border-b border-stone-200/80 bg-white/80 backdrop-blur-md dark:border-stone-800 dark:bg-stone-950/80">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 sm:px-6">
-          <button onClick={reset} className="flex shrink-0 items-center gap-2" aria-label={`${APP_NAME}: voltar ao início`}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+    <div className="flex min-h-full flex-1 flex-col">
+      <header className="sticky top-0 z-20 bg-forest-900 text-white shadow-lg shadow-forest-950/20">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
+          <button onClick={reset} className="flex shrink-0 items-center gap-2.5" aria-label={`${APP_NAME}: voltar ao início`}>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sun-400 text-forest-950">
               <BasketIcon className="h-5 w-5" />
             </span>
-            <span className="hidden text-lg font-bold tracking-tight sm:inline">{APP_NAME}</span>
+            <span className="hidden font-display text-xl font-bold tracking-tight sm:inline">
+              {APP_NAME}
+              <span className="ml-1.5 text-sm font-medium text-forest-300">{CITY}</span>
+            </span>
           </button>
           {!showHero && (
-            <div className="max-w-xl flex-1">
+            <div className="ml-auto max-w-lg flex-1">
               <SearchForm value={query} onChange={setQuery} onSubmit={() => runSearch(query)} loading={loading} />
             </div>
           )}
@@ -106,165 +117,78 @@ export default function SearchApp() {
         {showHero ? (
           <Hero query={query} setQuery={setQuery} onSearch={runSearch} loading={loading} error={error} />
         ) : (
-          <div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6">
-            {/* Title + best deals */}
-            <section className="pt-8">
+          <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[240px_1fr]">
+            {/* Sidebar: stores + sort */}
+            <aside className="lg:sticky lg:top-24 lg:self-start">
+              {data && (
+                <div className="space-y-6 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200 dark:bg-forest-950 dark:ring-forest-900">
+                  <StoreFilter results={storeResults} hidden={hidden} onToggle={toggleStore} />
+                  <SortControl sort={sort} dir={dir} onSort={changeSort} onFlip={() => setDir((d) => (d === "asc" ? "desc" : "asc"))} />
+                </div>
+              )}
+            </aside>
+
+            <div className="min-w-0">
               {loading && !data ? (
-                <div className="h-8 w-64 animate-pulse rounded-lg bg-stone-200 dark:bg-stone-800" />
+                <div className="h-9 w-72 animate-pulse rounded-lg bg-stone-200 dark:bg-forest-900" />
               ) : data ? (
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  {products.length} {products.length === 1 ? "produto" : "produtos"}{" "}
-                  <span className="font-normal text-stone-500">para</span> “{data.query}”
-                </h1>
+                <div>
+                  <p className="text-sm font-medium text-forest-600 dark:text-forest-300">Resultados para</p>
+                  <h1 className="font-display text-3xl font-bold tracking-tight text-forest-950 sm:text-4xl dark:text-white">
+                    “{data.query}”
+                    <span className="ml-3 align-middle font-sans text-base font-normal text-stone-500">
+                      {products.length} {products.length === 1 ? "produto" : "produtos"}
+                    </span>
+                  </h1>
+                </div>
               ) : null}
 
-              {error && <ErrorBox>{error}</ErrorBox>}
+              {error && <Notice>{error}</Notice>}
 
-              {(deals.cheapest || deals.bestUnit) && (
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {deals.cheapest && (
-                    <DealCard
-                      icon={<TagIcon className="h-5 w-5" />}
-                      label="Preço mais baixo"
-                      value={money.format(deals.cheapest.price)}
-                      product={deals.cheapest}
-                    />
-                  )}
-                  {deals.bestUnit?.unitPrice && (
-                    <DealCard
-                      icon={<ScaleIcon className="h-5 w-5" />}
-                      label={`Melhor preço por ${deals.bestUnit.unitPrice.unit}`}
-                      value={`${money.format(deals.bestUnit.unitPrice.value)}/${deals.bestUnit.unitPrice.unit}`}
-                      product={deals.bestUnit}
-                    />
-                  )}
-                </div>
-              )}
-            </section>
+              {data?.results
+                .filter((r) => r.error)
+                .map((r) => (
+                  <Notice key={r.store} tone="warning">
+                    <strong className="font-semibold">{r.storeName} indisponível no momento:</strong> {r.error}
+                  </Notice>
+                ))}
 
-            {/* Filters + sort */}
-            {data && (
-              <div className="sticky top-16 z-10 -mx-4 mt-6 border-b border-stone-200 bg-stone-50/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 dark:border-stone-800 dark:bg-stone-950/90">
-                <div className="flex flex-wrap items-center gap-2">
-                  {STORE_ORDER.map((id) => data.results.find((r) => r.store === id))
-                    .filter((r) => r !== undefined)
-                    .map((r) => {
-                      const style = STORE_STYLE[r.store];
-                      const off = hidden.has(r.store);
-                      const count = r.products.filter((p) => isFullMatch(p.relevance)).length;
-                      return (
-                        <button
-                          key={r.store}
-                          onClick={() => toggleStore(r.store)}
-                          aria-pressed={!off}
-                          title={r.error ?? (off ? `Mostrar ${style.label}` : `Esconder ${style.label}`)}
-                          className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                            off
-                              ? "border-stone-200 bg-transparent text-stone-400 dark:border-stone-800"
-                              : "border-stone-200 bg-white text-stone-800 shadow-sm hover:border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                          }`}
-                        >
-                          <span className={`h-2.5 w-2.5 rounded-full ${off ? "bg-stone-300 dark:bg-stone-700" : style.dot}`} />
-                          <span className={off ? "line-through" : ""}>{style.label}</span>
-                          {r.error ? (
-                            <AlertIcon className="h-4 w-4 text-amber-500" />
-                          ) : (
-                            <span
-                              className={`rounded-full px-1.5 text-xs tabular-nums ${
-                                off ? "bg-stone-100 dark:bg-stone-900" : "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
-                              }`}
-                            >
-                              {count}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
+              {!loading && (deals.cheapest || deals.bestUnit) && <BestBuy deals={deals} />}
 
-                  <div className="ml-auto flex items-center gap-1.5">
-                    <label htmlFor="sort" className="hidden text-sm text-stone-500 sm:inline">
-                      Ordenar por
-                    </label>
-                    <select
-                      id="sort"
-                      value={sort}
-                      onChange={(e) => {
-                        const key = e.target.value as SortKey;
-                        setSort(key);
-                        setDir(DEFAULT_DIR[key]);
-                      }}
-                      className="rounded-full border border-stone-200 bg-white py-1.5 pl-3 pr-8 text-sm font-medium shadow-sm outline-none focus:border-emerald-500 dark:border-stone-700 dark:bg-stone-900"
-                    >
-                      {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
-                        <option key={k} value={k}>
-                          {SORT_LABEL[k]}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => setDir((d) => (d === "asc" ? "desc" : "asc"))}
-                      aria-label={`Ordem ${dir === "asc" ? "crescente" : "decrescente"}. Clique para inverter.`}
-                      title={dir === "asc" ? "Crescente" : "Decrescente"}
-                      className="flex items-center gap-1 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium shadow-sm transition hover:border-stone-300 dark:border-stone-700 dark:bg-stone-900"
-                    >
-                      {dir === "asc" ? <ArrowUpIcon className="h-4 w-4" /> : <ArrowDownIcon className="h-4 w-4" />}
-                      <span className="hidden sm:inline">{dir === "asc" ? "Crescente" : "Decrescente"}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
+              <section className="mt-6" aria-live="polite" aria-busy={loading}>
+                {loading ? (
+                  <ul className="space-y-3">
+                    {Array.from({ length: 6 }, (_, i) => (
+                      <ProductRowSkeleton key={i} />
+                    ))}
+                  </ul>
+                ) : data && products.length === 0 ? (
+                  <EmptyState query={data.query} partialOnly={partialCount > 0 && !showPartial} onSuggestion={runSearch} />
+                ) : (
+                  <ul className="space-y-3">
+                    {products.map((p) => (
+                      <ProductRow key={`${p.store}-${p.id}`} p={p} highlights={highlightsFor(p)} />
+                    ))}
+                  </ul>
+                )}
 
-            {/* Unavailable stores */}
-            {data?.results
-              .filter((r) => r.error)
-              .map((r) => (
-                <ErrorBox key={r.store} tone="warning">
-                  <strong className="font-semibold">{r.storeName} indisponível no momento:</strong> {r.error}
-                </ErrorBox>
-              ))}
-
-            {/* Results */}
-            <section className="mt-6" aria-live="polite" aria-busy={loading}>
-              {loading ? (
-                <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {Array.from({ length: 10 }, (_, i) => (
-                    <ProductCardSkeleton key={i} />
-                  ))}
-                </ul>
-              ) : data && products.length === 0 ? (
-                <EmptyState
-                  query={data.query}
-                  partialOnly={partialCount > 0 && !showPartial}
-                  onSuggestion={runSearch}
-                />
-              ) : (
-                <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {products.map((p) => (
-                    <ProductCard key={`${p.store}-${p.id}`} p={p} highlights={highlightsFor(p)} />
-                  ))}
-                </ul>
-              )}
-
-              {!loading && partialCount > 0 && (
-                <div className="mt-8 flex justify-center">
+                {!loading && partialCount > 0 && (
                   <button
                     onClick={() => setShowPartial((v) => !v)}
-                    className="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-600 shadow-sm transition hover:border-stone-300 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300 dark:hover:text-white"
+                    className="mt-6 w-full rounded-xl border-2 border-dashed border-stone-300 py-3 text-sm font-medium text-stone-600 transition hover:border-forest-400 hover:text-forest-700 dark:border-forest-800 dark:text-forest-200 dark:hover:border-forest-500"
                   >
                     {showPartial
                       ? "Mostrar apenas resultados exatos"
-                      : `Mostrar ${partialCount} resultado${partialCount > 1 ? "s" : ""} parcia${partialCount > 1 ? "is" : "l"}`}
+                      : `Mostrar mais ${partialCount} resultado${partialCount > 1 ? "s" : ""} parcia${partialCount > 1 ? "is" : "l"}`}
                   </button>
-                </div>
-              )}
-            </section>
+                )}
+              </section>
+            </div>
           </div>
         )}
       </main>
 
-      <footer className="border-t border-stone-200 py-6 text-center text-xs text-stone-500 dark:border-stone-800">
+      <footer className="bg-forest-950 py-6 text-center text-xs text-forest-200/70">
         Preços obtidos dos sites de cada supermercado para {CITY} (AM) e podem variar na loja.
       </footer>
     </div>
@@ -285,79 +209,200 @@ function Hero({
   error: string | null;
 }) {
   return (
-    <section className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-emerald-100 via-stone-50 to-stone-50 dark:from-emerald-950/60 dark:via-stone-950 dark:to-stone-950" />
-      <div className="relative mx-auto flex max-w-3xl flex-col items-center px-4 pb-24 pt-20 text-center sm:pt-28">
-        <span className="mb-5 rounded-full border border-emerald-200 bg-white/70 px-3 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-900 dark:bg-stone-900/70 dark:text-emerald-300">
-          {STORE_ORDER.length} supermercados de {CITY} · preços em tempo real
-        </span>
-        <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-          Compare preços dos supermercados de {CITY} <span className="text-emerald-600">em um só lugar</span>
-        </h1>
-        <p className="mt-4 max-w-xl text-base text-stone-600 text-balance sm:text-lg dark:text-stone-400">
-          Busque um produto e veja lado a lado os preços, as promoções e o preço por kg ou litro.
-        </p>
+    <>
+      <section className="leaf-pattern bg-forest-900 text-white">
+        <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pb-28 sm:pt-24">
+          <p className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-sun-400">
+            {CITY} · Amazonas
+          </p>
+          <h1 className="mt-4 max-w-3xl font-display text-4xl font-bold leading-[1.05] tracking-tight text-balance sm:text-6xl">
+            Encontre o menor preço <span className="text-sun-400">antes de sair de casa.</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-lg text-forest-100/80 text-balance">
+            Compare em segundos os preços, as promoções e o preço por kg ou litro nos supermercados de {CITY}.
+          </p>
 
-        <div className="mt-8 w-full">
-          <SearchForm value={query} onChange={setQuery} onSubmit={() => onSearch(query)} loading={loading} size="lg" autoFocus />
+          <div className="mt-10 max-w-3xl">
+            <SearchForm value={query} onChange={setQuery} onSubmit={() => onSearch(query)} loading={loading} variant="hero" autoFocus />
+          </div>
+
+          {error && (
+            <div className="max-w-3xl">
+              <Notice>{error}</Notice>
+            </div>
+          )}
+
+          <div className="mt-6 flex max-w-3xl flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm text-forest-200/80">Mais buscados:</span>
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                onClick={() => onSearch(s)}
+                className="rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white ring-1 ring-white/15 transition hover:bg-sun-400 hover:text-forest-950 hover:ring-sun-400"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
         </div>
+      </section>
 
-        {error && <ErrorBox>{error}</ErrorBox>}
-
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              onClick={() => onSearch(s)}
-              className="rounded-full border border-stone-200 bg-white/80 px-3 py-1.5 text-sm text-stone-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 dark:border-stone-700 dark:bg-stone-900/80 dark:text-stone-300 dark:hover:border-emerald-700 dark:hover:text-emerald-300"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-14 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-stone-500">
-          <span>Buscamos em</span>
+      <section className="mx-auto -mt-10 w-full max-w-6xl px-4 pb-16 sm:px-6">
+        <div className="grid gap-3 sm:grid-cols-3">
           {STORE_ORDER.map((id) => (
-            <span key={id} className="flex items-center gap-2 font-medium text-stone-700 dark:text-stone-300">
-              <span className={`h-2.5 w-2.5 rounded-full ${STORE_STYLE[id].dot}`} />
-              {STORE_STYLE[id].label}
-            </span>
+            <div
+              key={id}
+              className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-lg shadow-forest-950/5 ring-1 ring-stone-200 dark:bg-forest-950 dark:ring-forest-900"
+            >
+              <span className={`h-10 w-1.5 rounded-full ${STORE_STYLE[id].edge}`} />
+              <div>
+                <p className="font-display font-semibold text-forest-950 dark:text-white">{STORE_STYLE[id].label}</p>
+                <p className="text-xs text-stone-500">Preços de {CITY}</p>
+              </div>
+            </div>
           ))}
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 
-function DealCard({ icon, label, value, product }: { icon: React.ReactNode; label: string; value: string; product: Product }) {
-  const store = STORE_STYLE[product.store];
+function StoreFilter({
+  results,
+  hidden,
+  onToggle,
+}: {
+  results: StoreResult[];
+  hidden: Set<StoreId>;
+  onToggle: (id: StoreId) => void;
+}) {
   return (
-    <a
-      href={product.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-sm transition hover:shadow-md dark:border-emerald-900 dark:from-emerald-950/50 dark:to-stone-900"
-    >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">{label}</p>
-        <p className="truncate text-sm text-stone-700 dark:text-stone-300">
-          {product.name} <span className="text-stone-400">·</span> {store.label}
-        </p>
+    <fieldset>
+      <legend className="mb-3 font-display text-sm font-semibold uppercase tracking-wider text-forest-700 dark:text-forest-300">
+        Supermercados
+      </legend>
+      <div className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+        {results.map((r) => {
+          const style = STORE_STYLE[r.store];
+          const on = !hidden.has(r.store);
+          const count = r.products.filter((p) => isFullMatch(p.relevance)).length;
+          return (
+            <label
+              key={r.store}
+              title={r.error}
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition hover:bg-forest-50 dark:hover:bg-forest-900"
+            >
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={() => onToggle(r.store)}
+                className="h-4 w-4 rounded accent-forest-600"
+              />
+              <span className={`h-2.5 w-2.5 rounded-full ${style.dot}`} />
+              <span className={`flex-1 ${on ? "text-forest-950 dark:text-white" : "text-stone-400 line-through"}`}>{style.label}</span>
+              {r.error ? (
+                <AlertIcon className="h-4 w-4 text-amber-500" />
+              ) : (
+                <span className="text-xs tabular-nums text-stone-500">{count}</span>
+              )}
+            </label>
+          );
+        })}
       </div>
-      <span className="shrink-0 text-xl font-bold tracking-tight">{value}</span>
-    </a>
+    </fieldset>
   );
 }
 
-function ErrorBox({ children, tone = "error" }: { children: React.ReactNode; tone?: "error" | "warning" }) {
+function SortControl({
+  sort,
+  dir,
+  onSort,
+  onFlip,
+}: {
+  sort: SortKey;
+  dir: SortDir;
+  onSort: (key: SortKey) => void;
+  onFlip: () => void;
+}) {
+  return (
+    <fieldset>
+      <div className="mb-3 flex items-center justify-between">
+        <legend className="font-display text-sm font-semibold uppercase tracking-wider text-forest-700 dark:text-forest-300">
+          Ordenar
+        </legend>
+        <button
+          type="button"
+          onClick={onFlip}
+          aria-label={`Ordem ${dir === "asc" ? "crescente" : "decrescente"}. Clique para inverter.`}
+          title={dir === "asc" ? "Crescente" : "Decrescente"}
+          className="flex items-center gap-1 rounded-md bg-forest-50 px-2 py-1 text-xs font-semibold text-forest-700 transition hover:bg-forest-100 dark:bg-forest-900 dark:text-forest-200"
+        >
+          {dir === "asc" ? <ArrowUpIcon className="h-3.5 w-3.5" /> : <ArrowDownIcon className="h-3.5 w-3.5" />}
+          {dir === "asc" ? "Crescente" : "Decrescente"}
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+        {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
+          <label
+            key={k}
+            className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition ${
+              sort === k
+                ? "bg-forest-700 font-medium text-white"
+                : "text-forest-950 hover:bg-forest-50 dark:text-white dark:hover:bg-forest-900"
+            }`}
+          >
+            <input type="radio" name="sort" value={k} checked={sort === k} onChange={() => onSort(k)} className="sr-only" />
+            {SORT_LABEL[k]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function BestBuy({ deals }: { deals: ReturnType<typeof findDeals> }) {
+  const items: { icon: React.ReactNode; label: string; value: string; product: Product }[] = [];
+  if (deals.cheapest) {
+    items.push({ icon: <TagIcon className="h-4 w-4" />, label: "Menor preço", value: money.format(deals.cheapest.price), product: deals.cheapest });
+  }
+  if (deals.bestUnit?.unitPrice) {
+    const u = deals.bestUnit.unitPrice;
+    items.push({ icon: <ScaleIcon className="h-4 w-4" />, label: `Melhor preço por ${u.unit}`, value: `${money.format(u.value)}/${u.unit}`, product: deals.bestUnit });
+  }
+  return (
+    <div className="mt-6 overflow-hidden rounded-2xl bg-sun-400 text-forest-950 shadow-sm">
+      <p className="px-5 pt-4 font-display text-sm font-bold uppercase tracking-wider">Melhor compra</p>
+      <div className="grid divide-forest-950/10 sm:grid-cols-2 sm:divide-x">
+        {items.map((it) => (
+          <a
+            key={it.label}
+            href={it.product.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 px-5 pb-4 pt-2 transition hover:bg-sun-300"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest-900 text-sun-400">{it.icon}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold">{it.label}</p>
+              <p className="truncate text-sm">
+                {it.product.name} · {STORE_STYLE[it.product.store].label}
+              </p>
+            </div>
+            <span className="shrink-0 font-display text-xl font-bold">{it.value}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Notice({ children, tone = "error" }: { children: React.ReactNode; tone?: "error" | "warning" }) {
   const styles =
     tone === "error"
-      ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
-      : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300";
+      ? "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
+      : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200";
   return (
-    <p className={`mt-4 flex items-start gap-2 rounded-xl border px-4 py-3 text-left text-sm ${styles}`}>
+    <p className={`mt-4 flex items-start gap-2 rounded-xl border-l-4 px-4 py-3 text-left text-sm ${styles}`}>
       <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{children}</span>
     </p>
@@ -374,11 +419,11 @@ function EmptyState({
   onSuggestion: (q: string) => void;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-stone-300 px-6 py-16 text-center dark:border-stone-700">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-stone-400 dark:bg-stone-800">
-        <SearchIcon className="h-6 w-6" />
+    <div className="flex flex-col items-center rounded-2xl bg-white px-6 py-16 text-center ring-1 ring-stone-200 dark:bg-forest-950 dark:ring-forest-900">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-forest-50 text-forest-500 dark:bg-forest-900">
+        <SearchIcon className="h-7 w-7" />
       </span>
-      <p className="mt-4 font-semibold">
+      <p className="mt-4 font-display text-lg font-semibold">
         {partialOnly ? `Nenhum produto contém todas as palavras de “${query}”` : `Nenhum produto encontrado para “${query}”`}
       </p>
       <p className="mt-1 text-sm text-stone-500">
@@ -390,7 +435,7 @@ function EmptyState({
             <button
               key={s}
               onClick={() => onSuggestion(s)}
-              className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-sm transition hover:border-emerald-300 hover:text-emerald-700 dark:border-stone-700 dark:bg-stone-900"
+              className="rounded-lg bg-forest-50 px-3 py-1.5 text-sm text-forest-800 transition hover:bg-sun-400 hover:text-forest-950 dark:bg-forest-900 dark:text-forest-100"
             >
               {s}
             </button>
