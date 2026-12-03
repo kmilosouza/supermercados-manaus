@@ -137,10 +137,20 @@ describe("buildBasket: comparing stores", () => {
     expect(r2.unavailableStores).toEqual(["Atacadão"]);
   });
 
-  it("has no best single store when none has every item", () => {
+  it("ignores items that no store has when picking the best single store", () => {
+    // Nobody sells feijão: Atacadão still has everything that can be bought.
     const r3 = buildBasket(items, [productsPerItem[0], [], productsPerItem[2]], stores);
     expect(r3.found).toBe(2);
-    expect(r3.bestSingleStore).toBeUndefined();
-    expect(r3.savingVsBestSingle).toBeUndefined();
+    expect(r3.bestSingleStore).toBe("atacadao");
+    expect(r3.savingVsBestSingle).toBe(0.79); // 26 + 2.29 vs 26 + 1.5
+  });
+
+  it("has no best single store when none has every item", () => {
+    const noArrozAtAtacadao = [productsPerItem[0].filter((x) => x.store !== "atacadao"), productsPerItem[1], productsPerItem[2]];
+    const noFeijaoAtNovaEra = [noArrozAtAtacadao[0], productsPerItem[1].filter((x) => x.store !== "novaera"), productsPerItem[2]];
+    const r4 = buildBasket(items, noFeijaoAtNovaEra, stores);
+    expect(r4.found).toBe(3);
+    expect(r4.bestSingleStore).toBeUndefined();
+    expect(r4.savingVsBestSingle).toBeUndefined();
   });
 });
